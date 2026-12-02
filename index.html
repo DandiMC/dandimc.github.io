@@ -91,6 +91,25 @@
             height: 40px;
         }
 
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .version {
+            font-size: 0.75em;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            color: var(--accent);
+            background: rgba(74, 222, 128, 0.12);
+            border: 1px solid rgba(74, 222, 128, 0.25);
+            border-radius: 999px;
+            padding: 2px 9px;
+            white-space: nowrap;
+        }
+
         .project-card.disabled {
             opacity: 0.6;
             cursor: default;
@@ -108,7 +127,11 @@
         <!-- Tarjeta de Rustium -->
         <a href="/rustium-site/" class="project-card">
             <div class="icon"><img src="/rustium-site/favicon.svg" alt="" width="40" height="40" loading="lazy"></div>
-            <h2>Rustium</h2>
+            <div class="card-head">
+                <h2>Rustium</h2>
+                <!-- Fallback written here; the script below replaces it with the live tag. -->
+                <span class="version" data-rustium-version title="Última versión de Rustium">v0.4.2</span>
+            </div>
             <p>Launcher y port a Rust de las primeras versiones de Minecraft: quince builds, sin Java y sin cuenta.</p>
         </a>
 
@@ -133,6 +156,41 @@
             <p>Más herramientas técnicas en desarrollo...</p>
         </a>
     </div>
+
+    <script>
+        // Reads the newest Rustium release from the GitHub API, the same source
+        // the site itself uses. The tag written in the markup above is the
+        // fallback: if the API is down or rate limited, the card keeps it.
+        (() => {
+            const REPO = 'DandiMC/Rustium';
+            const badges = document.querySelectorAll('[data-rustium-version]');
+
+            const show = (version) => {
+                const label = 'v' + version;
+                badges.forEach((badge) => {
+                    badge.textContent = label;
+                    badge.title = 'Última versión de Rustium: ' + label;
+                });
+            };
+
+            fetch('https://api.github.com/repos/' + REPO + '/releases/latest', {
+                headers: { accept: 'application/vnd.github+json' },
+                cache: 'no-store'
+            })
+                .then((response) => {
+                    if (!response.ok) throw new Error('GitHub answered ' + response.status);
+                    return response.json();
+                })
+                .then((release) => {
+                    const version = String(release.tag_name || '').replace(/^v/i, '').trim();
+                    if (!version) throw new Error('release without a tag');
+                    show(version);
+                })
+                .catch(() => {
+                    // Keep the fallback tag.
+                });
+        })();
+    </script>
 
 </body>
 </html>
